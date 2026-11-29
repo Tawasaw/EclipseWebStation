@@ -1,0 +1,888 @@
+/* ---- Theme: grayscale, red only for errors. rem/em sizes follow the zoom. ---- */
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --hover: #ebebeb;
+  --border: #d9d9d9;
+  --border-strong: #a6a6a6;
+  --text: #111111;
+  --muted: #5f5f5f;
+  --strong: #000000;
+  --on-strong: #ffffff;
+  --focus: #000000;
+  --shine: #a6a6a6;
+  --danger: #b42318;
+  --danger-border: #f4b4ae;
+  --danger-surface: #fff5f4;
+  --radius: 0.5rem;
+  --gap: 1rem;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0e0e0e;
+    --surface: #171717;
+    --surface-2: #202020;
+    --hover: #2a2a2a;
+    --border: #2f2f2f;
+    --border-strong: #565656;
+    --text: #ededed;
+    --muted: #a0a0a0;
+    --strong: #ffffff;
+    --on-strong: #000000;
+    --focus: #ffffff;
+    --shine: #6e6e6e;
+    --danger: #ff8a80;
+    --danger-border: #6b2621;
+    --danger-surface: #241413;
+  }
+}
+
+/* ---- Base -------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+.container {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--gap);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---- Form controls ----------------------------------------------------- */
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0.5em 1em;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button.primary {
+  border-color: var(--strong);
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--strong);
+  opacity: 0.85;
+}
+
+/* Heavy outline so Stop stands out without color. */
+button.stop {
+  border: 2px solid var(--strong);
+  font-weight: 800;
+}
+
+button.small {
+  padding: 0.25em 0.75em;
+  font-size: 0.875rem;
+}
+
+input:not([type="checkbox"]):not([type="file"]) {
+  width: 100%;
+  padding: 0.5em 0.75em;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* ---- Header --------------------------------------------------------- */
+
+.app-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* Equal sides keep the timer centered; a wider side grows instead of wrapping. */
+.header-inner {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-areas: "config timer connection";
+  align-items: center;
+  gap: 0.75rem var(--gap);
+  padding-block: 0.875rem;
+}
+
+/* Its columns are grid items of .header-inner. */
+.header-info {
+  display: contents;
+}
+
+.robot-info {
+  grid-area: config;
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.program-state {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+
+/* A light band sweeps across the running program's name, and a dot pulses before "running". */
+#activeProgram[data-running] {
+  background: linear-gradient(100deg, var(--text) 40%, var(--shine) 50%, var(--text) 60%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: program-wave 2.4s linear infinite;
+}
+
+#activeProgram[data-running] ~ .program-state {
+  color: var(--text);
+}
+
+#activeProgram[data-running] ~ .program-state::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline-end: 0.375em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.05em;
+  animation: program-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes program-wave {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@keyframes program-pulse {
+  50% { opacity: 0.25; transform: scale(0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #activeProgram[data-running],
+  #activeProgram[data-running] ~ .program-state::before {
+    animation: none;
+  }
+}
+
+.header-timer {
+  grid-area: timer;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  margin-inline: 1.25rem;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.timer-caption {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.header-timer.idle {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+@media (max-width: 60rem) {
+  .header-inner {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "timer connection"
+      "config config";
+  }
+
+  .header-timer {
+    margin-inline: 0 1rem;
+  }
+}
+
+.connection {
+  grid-area: connection;
+  display: grid;
+  justify-items: end;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+/* The program dialog shows one flavor; the list holds both. */
+#programDialog[data-flavor="TELEOP"] [data-flavor="AUTONOMOUS"],
+#programDialog[data-flavor="AUTONOMOUS"] [data-flavor="TELEOP"] {
+  display: none;
+}
+
+/* The fragment's lines are grid items of .connection, above the button. */
+.connection-status {
+  display: contents;
+}
+
+.sdk-line {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.battery-line {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep the height when its buttons are hidden, so the header does not jump. */
+.config-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Cut long names with an ellipsis. */
+.config-line strong {
+  max-width: 14rem;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-line a[href] {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* The dot's fill, not its color, shows the state. */
+#statusLine {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+#statusLine::before {
+  content: "";
+  flex: none;
+  width: 0.6em;
+  height: 0.6em;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+#statusLine.status-connected {
+  color: var(--text);
+}
+
+#statusLine.status-connected::before {
+  background: currentColor;
+}
+
+#statusLine.status-stale::before,
+#statusLine.status-working::before,
+.app-header.working #statusLine::before {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+
+#statusLine.status-disconnected::before {
+  background: transparent;
+}
+
+/* ---- Connect page (/) --------------------------------------------------- */
+
+.connect-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--gap);
+}
+
+.connect-box {
+  display: grid;
+  gap: 0.75rem;
+  width: min(24rem, 100%);
+}
+
+.brand-title {
+  margin-bottom: 0.75rem;
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
+  background: linear-gradient(180deg, var(--text) 30%, var(--muted));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brand-title span {
+  font-weight: 300;
+}
+
+.connect {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.connect input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+}
+
+/* Shown only while htmx sends the form (it adds .htmx-request). */
+.connect-progress {
+  display: none;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.connect-box.htmx-request .connect-progress,
+.connect-box.connecting .connect-progress {
+  display: grid;
+}
+
+.connect-box.htmx-request button,
+.connect-box.htmx-request .connect-error {
+  display: none;
+}
+
+.connect-progress progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--strong);
+}
+
+.connect-error {
+  text-align: center;
+}
+
+/* ---- Main layout ------------------------------------------------------- */
+
+.shell {
+  display: grid;
+  gap: var(--gap);
+  padding-block: 1.5rem 2rem;
+}
+
+.workspace {
+  display: grid;
+  gap: var(--gap);
+}
+
+@media (min-width: 56em) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: calc(var(--radius) * 1.5);
+  background: var(--surface);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.message {
+  min-height: 1.5em;
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.message:empty {
+  min-height: 0;
+}
+
+.empty {
+  padding: 0.75rem;
+  color: var(--muted);
+}
+
+/* Disconnected: robot-only cards fade; the gamepad stays usable. */
+.shell.stale .requires-robot {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* ---- Robot message dialog -------------------------------------------- */
+
+.robot-message pre {
+  margin: 0;
+  max-height: 16rem;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.robot-message .dialog-buttons {
+  justify-content: flex-end;
+}
+
+/* The only use of color, so errors stand out. */
+.robot-message.error {
+  border: 1px solid var(--danger-border);
+  border-top: 0.375rem solid var(--danger);
+  background: var(--danger-surface);
+}
+
+.robot-message.error h2 {
+  color: var(--danger);
+}
+
+.robot-message.error::backdrop {
+  background: rgb(80 0 0 / 0.45);
+}
+
+/* ---- OpModes ----------------------------------------------------------- */
+
+.opmode-list {
+  max-height: 22rem;
+  min-height: 6rem;
+  overflow: auto;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.opmode-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: calc(var(--radius) * 0.75);
+  cursor: pointer;
+}
+
+.opmode-row:hover {
+  background: var(--hover);
+}
+
+.opmode-row span {
+  flex: none;
+  width: 5.5rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.opmode-row strong {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.opmode-row.selected,
+.opmode-row.selected:hover {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+.opmode-row.selected span {
+  color: inherit;
+  opacity: 0.7;
+}
+
+/* ---- Telemetry: light text on black in both themes. ---------------------- */
+
+/* Fill the card so it ends level with the gamepad card. */
+.telemetry-card {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.telemetry-list {
+  --term-bg: #0b0b0b;
+  --term-fg: #e6e6e6;
+  --term-dim: #8a8a8a;
+  --term-rule: #262626;
+
+  /* Extra lines scroll instead of growing the card. */
+  contain: size;
+  min-height: 16rem;
+  overflow: auto;
+  padding: 0.5rem 0;
+  border: 1px solid #000;
+  border-radius: var(--radius);
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+.telemetry-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.4fr) minmax(0, 1fr);
+  gap: var(--gap);
+  padding: 0.25rem 0.875rem;
+  border-bottom: 1px solid var(--term-rule);
+}
+
+.telemetry-row:last-child {
+  border-bottom: 0;
+}
+
+.telemetry-row span {
+  color: var(--term-dim);
+  overflow-wrap: anywhere;
+}
+
+.telemetry-row strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.telemetry-list .empty {
+  padding: 0.25rem 0.875rem;
+  color: var(--term-dim);
+}
+
+/* ---- Gamepad ----------------------------------------------------------- */
+
+.gamepad-panel {
+  --vp-bg: var(--surface-2);
+  --vp-body: #fafafa;
+  --vp-outline: #8c8c8c;
+  --vp-shell: #d6d6d6;
+  --vp-control: #5c5c5c;
+  --vp-on-control: #ffffff;
+  --vp-label: #3d3d3d;
+  --vp-key-bg: #ffffff;
+  --vp-key-fg: #111111;
+  --vp-pressed: #000000;
+
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gamepad-panel {
+    --vp-body: #262626;
+    --vp-outline: #6e6e6e;
+    --vp-shell: #3a3a3a;
+    --vp-control: #949494;
+    --vp-on-control: #141414;
+    --vp-label: #c8c8c8;
+    --vp-key-bg: #111111;
+    --vp-key-fg: #f0f0f0;
+    --vp-pressed: #ffffff;
+  }
+}
+
+.vpad-status {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.vpad-status:empty {
+  display: none;
+}
+
+.vpad-status[data-kind="warn"] {
+  color: var(--muted);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.gamepad-view {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--vp-bg);
+}
+
+.vpad-svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin-inline: auto;
+  padding: 0.5rem;
+  touch-action: none;
+  user-select: none;
+}
+
+.gamepad-others:empty {
+  display: none;
+}
+
+.gamepad-others {
+  font-size: 0.875rem;
+}
+
+.gamepad-hint {
+  padding: 0 0.75rem 0.625rem;
+  color: var(--vp-label);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.gamepad-panel.is-physical .gamepad-hint {
+  display: none;
+}
+
+/* A physical controller is read-only. */
+.gamepad-panel.is-physical .vp-hint {
+  display: none;
+}
+
+.gamepad-panel.is-physical .vpad-svg,
+.gamepad-panel.is-physical .vpad-svg * {
+  cursor: default !important;
+}
+
+/* Sizes are SVG user units, so they scale with the drawing. */
+.vpad-svg text {
+  font-family: system-ui, sans-serif;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.vp-body {
+  fill: var(--vp-body);
+  stroke: var(--vp-outline);
+  stroke-width: 2;
+}
+
+.vp-shell {
+  fill: var(--vp-shell);
+  stroke: var(--vp-outline);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.vp-ring {
+  fill: var(--vp-shell);
+}
+
+.vp-cap,
+.vp-button,
+.vp-dpad-arm,
+.vp-dpad-hub {
+  fill: var(--vp-control);
+}
+
+.vp-dpad-hub {
+  pointer-events: none;
+}
+
+.vp-ctl {
+  cursor: pointer;
+}
+
+.vp-stick {
+  cursor: grab;
+}
+
+.vp-label {
+  fill: var(--vp-label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.vp-face-symbol {
+  fill: none;
+  stroke: var(--vp-on-control);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.vp-trigger-fill {
+  fill: var(--vp-pressed);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.vp-key {
+  pointer-events: none;
+}
+
+.vp-key rect {
+  fill: var(--vp-key-bg);
+  stroke: var(--vp-outline);
+  stroke-width: 1;
+}
+
+.vp-key text {
+  fill: var(--vp-key-fg);
+  font-family: var(--mono) !important;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vp-press {
+  transition: fill 60ms;
+}
+
+.vp-ctl.on .vp-press,
+.vp-ctl.on.vp-press {
+  fill: var(--vp-pressed);
+}
+
+.vp-ctl.on .vp-shell {
+  stroke: var(--vp-pressed);
+}
+
+.vp-ctl.on .vp-press ~ .vp-label {
+  fill: var(--vp-on-control);
+}
+
+/* ---- Config dialog ----------------------------------------------------- */
+
+.config-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--radius) * 1.5);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.config-dialog[open] {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.config-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.config-dialog .opmode-row {
+  justify-content: space-between;
+}
+
+.config-dialog .config-active {
+  width: auto;
+}
+
+.config-dialog .dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Keep Cancel apart from the actions. */
+.config-dialog .dialog-buttons .cancel {
+  margin-left: auto;
+}
+
+.config-dialog progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--strong);
+}
+
+#progressDialog .dialog-buttons {
+  justify-content: flex-end;
+}

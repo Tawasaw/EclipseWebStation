@@ -1,0 +1,14 @@
+.{
+    .name = .eclipse_web_station,
+    .version = "0.3.4",
+    .minimum_zig_version = "0.17.1",
+    .fingerprint = 0x51f4701ce0b89101,
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "examples",
+        "web",
+    },
+}

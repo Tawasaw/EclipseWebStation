@@ -1,95 +1,137 @@
 name: Release
 
+# Every push and pull request builds the archive of each platform as a
+# workflow artifact. Pushing a tag like v1.2.3 also publishes a GitHub release.
+#
+# Zig cross-compiles every platform on Ubuntu. Only Ubuntu runners are used,
+# to save CI minutes, so only the Linux builds are tested and run: natively or
+# under qemu.
 on:
+  pull_request:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+
+env:
+  ZIG_VERSION: 0.17.1
 
 jobs:
-  release:
-    permissions:
-      contents: write
-
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest
-            args: --target universal-apple-darwin
-          - platform: ubuntu-22.04
-            args: ""
-          - platform: windows-latest
-            args: ""
-
-    runs-on: ${{ matrix.platform }}
-
+          - platform: linux-x86_64
+            test: zig build test
+            smoke: ./eclipse-web-station --version
+          - platform: linux-arm64
+            test: zig build test -Dtarget=aarch64-linux-musl -fqemu
+            smoke: qemu-aarch64 ./eclipse-web-station --version
+          - platform: linux-armv7
+            test: zig build test -Dtarget=arm-linux-musleabihf -fqemu
+            smoke: qemu-arm ./eclipse-web-station --version
+          - platform: linux-riscv64
+            test: zig build test -Dtarget=riscv64-linux-musl -fqemu
+            smoke: qemu-riscv64 ./eclipse-web-station --version
+          - platform: windows-x86_64
+          - platform: windows-arm64
+          - platform: macos-arm64
+          - platform: macos-x86_64
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout code
+        uses: actions/checkout@v7
 
-      - name: Install Linux system dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+      - name: Install qemu
+        if: contains(matrix.test, 'qemu')
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
-            librsvg2-dev \
-            libudev-dev \
-            patchelf
+          sudo apt-get install -y qemu-user
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
+      - name: Set up Zig
+        uses: mlugg/setup-zig@v2
         with:
-          node-version: 22
-          cache: npm
+          version: ${{ env.ZIG_VERSION }}
 
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - name: Test
+        if: matrix.test
+        run: ${{ matrix.test }}
 
-      - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Set version from tag
-        shell: bash
-        run: node scripts/set-version.mjs "${{ github.ref_name }}"
-
-      - name: Generate app icons
-        run: npm run tauri icon src-tauri/icons/icon_source.png
-
-      - name: Build and publish Tauri app
-        uses: tauri-apps/tauri-action@v0
+      - name: Build
+        run: scripts/build-release.sh ${{ matrix.platform }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "EclipseDesktopStation ${{ github.ref_name }}"
-          releaseBody: |
-            ## EclipseDesktopStation ${{ github.ref_name }}
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
 
-            Desktop practice console for FTC Robot Controllers and Control Hubs.
+      - name: Smoke test
+        if: matrix.smoke
+        run: |
+          mkdir smoke
+          tar -xzf dist/eclipse-web-station-${{ matrix.platform }}.tar.gz -C smoke
+          cd smoke
+          ${{ matrix.smoke }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: eclipse-web-station-${{ matrix.platform }}
+          path: dist/eclipse-web-station-${{ matrix.platform }}.*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create checksums
+        working-directory: dist
+        run: sha256sum eclipse-web-station-* | tee SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: "Eclipse WebStation ${{ github.ref_name }}"
+          fail_on_unmatched_files: true
+          files: dist/*
+          body: |
+            ## Eclipse WebStation ${{ github.ref_name }}
+
+            Practice driver station for FTC Robot Controllers and Control Hubs.
             Built by FTC Team Eclipse 30618.
 
-            ### Install
+            ### Download
 
             | Platform | File |
             |----------|------|
-            | macOS    | `.dmg` |
-            | Linux (Debian/Ubuntu) | `.deb` |
-            | Linux (Fedora/RHEL)   | `.rpm` |
-            | Linux (any distro)    | `.AppImage` (portable, no install) |
-            | Windows  | `.msi` or `.exe` |
+            | macOS Apple silicon (M1 and later) | `eclipse-web-station-macos-arm64.tar.gz` |
+            | macOS Intel | `eclipse-web-station-macos-x86_64.tar.gz` |
+            | Windows x86_64 | `eclipse-web-station-windows-x86_64.zip` |
+            | Windows ARM64 | `eclipse-web-station-windows-arm64.zip` |
+            | Linux x86_64 | `eclipse-web-station-linux-x86_64.tar.gz` |
+            | Linux ARM64 (e.g. Raspberry Pi 4/5, 64-bit OS) | `eclipse-web-station-linux-arm64.tar.gz` |
+            | Linux ARMv7 (e.g. Raspberry Pi 2/3/4/5, 32-bit OS) | `eclipse-web-station-linux-armv7.tar.gz` |
+            | Linux RISC-V 64 | `eclipse-web-station-linux-riscv64.tar.gz` |
 
-            > **macOS:** The app is not notarized. On first launch, right-click → **Open**.
+            Extract the archive and run `eclipse-web-station`. It opens the
+            UI in your web browser at http://127.0.0.1:8740/. The Linux
+            binaries are static and run on any distribution. `SHA256SUMS`
+            lists the checksum of each file.
+
+            > **macOS:** The binary is not notarized. If it is blocked, run
+            > `xattr -d com.apple.quarantine eclipse-web-station` once.
 
             ### What's new
             See the commit history for changes in this release.
-          releaseDraft: false
-          prerelease: false
-          args: ${{ matrix.args }}

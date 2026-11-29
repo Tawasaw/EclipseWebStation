@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {{ title }}
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Rendered by views.station: each slot is an element with an id that the poller swaps. -->
+    <div id="poller" hidden hx-get="/station" hx-trigger="every 500ms, refresh" hx-swap="none"
+         hx-select-oob="#headerInfo, #telemetryCard, #configDialogList, #programDialogList, #robotMessage"
+         hx-include="#programChoice"></div>
+    <div id="app">
+      <header class="app-header">
+        <div class="container header-inner">
+          <!-- The robot info and connection columns; the timer between them belongs to the page. -->
+          {{ header }}
+          <!-- The program chosen in the dialog; only the page knows it before Init. -->
+          <input type="hidden" id="programChoice" name="program" value="" />
+          <div id="timerBox" class="header-timer idle">
+            <span class="timer-caption" aria-hidden="true">Timer</span>
+            <span id="timer" class="tabular" role="timer" aria-label="OpMode timer">0:00</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="shell container">
+        <div class="workspace">
+          <section class="card" aria-labelledby="gamepadHeading">
+            <div class="card-head">
+              <h2 id="gamepadHeading">Virtual Gamepad</h2>
+            </div>
+            <div id="gamepadPanel" class="gamepad-panel"></div>
+            <p id="gamepadNotice" class="message"></p>
+          </section>
+
+          {{ telemetry }}
+        </div>
+      </main>
+
+      <dialog id="configDialog" class="config-dialog" aria-labelledby="configDialogHeading">
+        <h2 id="configDialogHeading">Configuration</h2>
+        {{ config_list }}
+        <p id="configDialogMessage" class="message" aria-live="polite"></p>
+        <div class="dialog-buttons">
+          <button id="configDialogActivateBtn" type="button" class="primary" aria-keyshortcuts="Enter" title="Enter"><span aria-hidden="true">✓</span> Activate</button>
+          <button id="configDialogNewBtn" type="button" aria-keyshortcuts="N" title="N">New config...</button>
+          <button id="configDialogCancel" type="button" class="cancel" aria-keyshortcuts="Escape" title="Esc">Cancel</button>
+        </div>
+        <input id="configDialogFile" type="file" accept=".xml,text/xml,application/xml" hidden />
+      </dialog>
+
+      <!-- data-flavor (set by station.js) picks the rows to show. -->
+      <dialog id="programDialog" class="config-dialog" aria-labelledby="programDialogHeading" data-flavor="TELEOP">
+        <h2 id="programDialogHeading">TeleOp</h2>
+        {{ program_list }}
+        <div class="dialog-buttons">
+          <button id="programDialogChooseBtn" type="button" class="primary" aria-keyshortcuts="Enter" title="Enter"><span aria-hidden="true">✓</span> Choose</button>
+          <button id="programDialogCancel" type="button" class="cancel" aria-keyshortcuts="Escape" title="Esc">Cancel</button>
+        </div>
+      </dialog>
+
+      <!-- Empty and closed without a message; station.js opens it as a modal. -->
+      {{ robot_message }}
+
+      <dialog id="progressDialog" class="config-dialog" aria-labelledby="progressTitle">
+        <h2 id="progressTitle"></h2>
+        <progress id="progressBar" max="100" value="0"></progress>
+        <p id="progressMessage" class="message" aria-live="polite"></p>
+        <div class="dialog-buttons">
+          <button id="progressOk" type="button" class="hidden">OK</button>
+        </div>
+      </dialog>
+    </div>
+    <script src="/vendor/htmx-2.0.11.min.js"></script>
+    <script type="module" src="/station.js"></script>
+  </body>
+</html>
