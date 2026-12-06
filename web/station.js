@@ -159,7 +159,9 @@ const svgMarkup = () => {
       ${key(cx, cy + 64, down)}
       ${key(cx + 64, cy, right)}`;
   };
-  // Drawn as shapes, not glyphs, so they look the same in every font.
+  // Drawn as shapes, not glyphs, so they look the same in every font. A physical
+  // controller needs no key hints, so it shows the letters A/B/X/Y instead: with
+  // the keyboard the letters would be mistaken for the keys to press.
   const SYMBOLS = {
     cross: (x, y) => `<path d="M ${x - 6.5} ${y - 6.5} L ${x + 6.5} ${y + 6.5} M ${x + 6.5} ${y - 6.5} L ${x - 6.5} ${y + 6.5}" />`,
     circle: (x, y) => `<circle cx="${x}" cy="${y}" r="7" />`,
@@ -170,6 +172,7 @@ const svgMarkup = () => {
     <g class="vp-ctl vp-face" data-control="${control}">
       <circle cx="${cx}" cy="${cy}" r="18" class="vp-button vp-press" />
       <g class="vp-face-symbol">${SYMBOLS[symbol](cx, cy)}</g>
+      <text x="${cx}" y="${cy + 6}" class="vp-face-letter">${control.toUpperCase()}</text>
     </g>
     ${key(keyX, keyY, keyLabel)}`;
   // D-pad centered on (307.5, 277.5): four arms around a fixed hub.

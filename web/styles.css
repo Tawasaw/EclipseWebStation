@@ -798,6 +798,25 @@ input:not([type="checkbox"]):not([type="file"]) {
   pointer-events: none;
 }
 
+.gamepad-panel.is-physical .vp-label {
+  display: none;
+}
+
+.vp-face-letter {
+  fill: var(--vp-on-control);
+  font-size: 17px;
+  font-weight: 700;
+  display: none;
+}
+
+.gamepad-panel.is-physical .vp-face-symbol {
+  display: none;
+}
+
+.gamepad-panel.is-physical .vp-face-letter {
+  display: inline;
+}
+
 .vp-trigger-fill {
   fill: var(--vp-pressed);
   opacity: 0.45;
